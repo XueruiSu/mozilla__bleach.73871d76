@@ -1936,8 +1936,12 @@ def getPhases(debug):
             if not ignoreEndTag:
                 return token
 
-        def endTagIgnore(self, token):
-            self.parser.parseError("unexpected-end-tag", {"name": token["name"]})
+        endTagHandler = _utils.MethodDispatcher([
+            ("caption", endTagCaption),
+            ("table", endTagTable),
+            (("body", "col", "colgroup", "html", "tbody", "td", "tfoot", "th",
+              "thead", "tr"), endTagIgnore)
+        ])
 
         def endTagOther(self, token):
             return self.parser.phases["inBody"].processEndTag(token)
