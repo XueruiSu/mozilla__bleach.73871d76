@@ -2299,9 +2299,10 @@ def getPhases(debug):
                 return
             self.tree.insertText(token["data"])
 
-        def startTagOption(self, token):
-            # We need to imply </option> if <option> is the current node.
+        def startTagOptgroup(self, token):
             if self.tree.openElements[-1].name == "option":
+                self.tree.openElements.pop()
+            if self.tree.openElements[-1].name == "optgroup":
                 self.tree.openElements.pop()
             self.tree.insertElement(token)
 
