@@ -20,6 +20,7 @@ def nofollow(attrs, new=False):
 
 
 def target_blank(attrs, new=False):
+    """TODO: Implement this function"""
     href_key = (None, "href")
 
     if href_key not in attrs:
@@ -28,5 +29,13 @@ def target_blank(attrs, new=False):
     if attrs[href_key].startswith("mailto:"):
         return attrs
 
-    attrs[(None, "target")] = "_blank"
+    target_key = (None, "target")
+    attrs[target_key] = "_blank"
+
+    rel_key = (None, "rel")
+    rel_values = [val for val in attrs.get(rel_key, "").split(" ") if val]
+    if "noopener" not in [rel_val.lower() for rel_val in rel_values]:
+        rel_values.append("noopener")
+    attrs[rel_key] = " ".join(rel_values)
+
     return attrs
