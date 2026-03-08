@@ -614,51 +614,35 @@ def match_entity(stream):
         entity; ``None`` otherwise
 
     """
-    # Nix the & at the beginning
-    if stream[0] != "&":
-        raise ValueError('Stream should begin with "&"')
-
-    stream = stream[1:]
-
-    stream = list(stream)
-    possible_entity = ""
-    end_characters = "<&=;" + string.whitespace
-
-    # Handle number entities
-    if stream and stream[0] == "#":
-        possible_entity = "#"
-        stream.pop(0)
-
-        if stream and stream[0] in ("x", "X"):
-            allowed = "0123456789abcdefABCDEF"
-            possible_entity += stream.pop(0)
-        else:
-            allowed = "0123456789"
-
-        # FIXME(willkg): Do we want to make sure these are valid number
-        # entities? This doesn't do that currently.
-        while stream and stream[0] not in end_characters:
-            c = stream.pop(0)
-            if c not in allowed:
-                break
-            possible_entity += c
-
-        if possible_entity and stream and stream[0] == ";":
-            return possible_entity
+    # Stream must start with &
+    if not stream or not stream.startswith("&"):
         return None
-
-    # Handle character entities
-    while stream and stream[0] not in end_characters:
-        c = stream.pop(0)
-        possible_entity += c
-        if not ENTITIES_TRIE.has_keys_with_prefix(possible_entity):
-            # If it's not a prefix, then it's not an entity and we're
-            # out
-            return None
-
-    if possible_entity and stream and stream[0] == ";":
-        return possible_entity
-
+    
+    # Find the semicolon
+    semicolon_pos = stream.find(";", 1)
+    if semicolon_pos == -1:
+        return None
+    
+    # Extract the entity content (between & and ;)
+    entity = stream[1:semicolon_pos]
+    
+    # Empty entity is not valid
+    if not entity:
+        return None
+    
+    # Check if it's a valid entity
+    # Numeric entities start with #
+    if entity.startswith("#"):
+        # Let convert_entity validate the numeric format
+        # Just check basic structure
+        if len(entity) > 1:
+            return entity
+        return None
+    
+    # Named entities - check if it exists in ENTITIES
+    if entity in ENTITIES:
+        return entity
+    
     return None
 
 
