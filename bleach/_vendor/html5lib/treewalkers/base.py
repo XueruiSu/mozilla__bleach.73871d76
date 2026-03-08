@@ -181,8 +181,13 @@ class NonRecursiveTreeWalker(TreeWalker):
     def getNodeDetails(self, node):
         raise NotImplementedError
 
-    def getFirstChild(self, node):
-        raise NotImplementedError
+    if hasChildren:
+        firstChild = self.getFirstChild(currentNode)
+    else:
+        firstChild = None
+
+    if firstChild is not None:
+        currentNode = firstChild
 
     def getNextSibling(self, node):
         raise NotImplementedError
