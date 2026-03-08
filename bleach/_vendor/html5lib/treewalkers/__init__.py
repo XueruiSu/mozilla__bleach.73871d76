@@ -41,25 +41,36 @@ def getTreeWalker(treeType, implementation=None, **kwargs):
     :returns: a TreeWalker class
 
     """
-
     treeType = treeType.lower()
-    if treeType not in treeWalkerCache:
-        if treeType == "dom":
+    
+    if treeType == "etree":
+        if implementation is None:
+            implementation = default_etree
+        # Use implementation module name for caching etree variants
+        if implementation is not None:
+            cache_key = (treeType, implementation.__name__)
+        else:
+            cache_key = (treeType, None)
+    else:
+        cache_key = (treeType, None)
+    
+    if cache_key not in treeWalkerCache:
+        if treeType == "etree":
+            from . import etree
+            treeWalkerCache[cache_key] = etree.getETreeBuilder(implementation, **kwargs)
+        elif treeType == "dom":
             from . import dom
-            treeWalkerCache[treeType] = dom.TreeWalker
-        elif treeType == "genshi":
-            from . import genshi
-            treeWalkerCache[treeType] = genshi.TreeWalker
+            treeWalkerCache[cache_key] = dom.TreeWalker
         elif treeType == "lxml":
             from . import etree_lxml
-            treeWalkerCache[treeType] = etree_lxml.TreeWalker
-        elif treeType == "etree":
-            from . import etree
-            if implementation is None:
-                implementation = default_etree
-            # XXX: NEVER cache here, caching is done in the etree submodule
-            return etree.getETreeModule(implementation, **kwargs).TreeWalker
-    return treeWalkerCache.get(treeType)
+            treeWalkerCache[cache_key] = etree_lxml.TreeWalker
+        elif treeType == "genshi":
+            from . import genshi
+            treeWalkerCache[cache_key] = genshi.TreeWalker
+        else:
+            raise ValueError("Unknown tree type: %s" % treeType)
+    
+    return treeWalkerCache[cache_key]
 
 
 def concatenateCharacterTokens(tokens):
