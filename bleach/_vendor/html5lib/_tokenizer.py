@@ -231,25 +231,21 @@ class HTMLTokenizer(object):
         emitted.
         """
         token = self.currentToken
-        # Add token to the queue to be yielded
-        if (token["type"] in tagTokenTypes):
-            token["name"] = token["name"].translate(asciiUpper2Lower)
-            if token["type"] == tokenTypes["StartTag"]:
-                raw = token["data"]
-                data = attributeMap(raw)
-                if len(raw) > len(data):
-                    # we had some duplicated attribute, fix so first wins
-                    data.update(raw[::-1])
-                token["data"] = data
-
-            if token["type"] == tokenTypes["EndTag"]:
-                if token["data"]:
-                    self.tokenQueue.append({"type": tokenTypes["ParseError"],
-                                            "data": "attributes-in-end-tag"})
-                if token["selfClosing"]:
-                    self.tokenQueue.append({"type": tokenTypes["ParseError"],
-                                            "data": "self-closing-flag-on-end-tag"})
+    
+        # For StartTag and EndTag tokens, convert the data list to a dict
+        if token["type"] in tagTokenTypes:
+            # Convert attribute list to dict, keeping only first occurrence of each name
+            # (duplicates were already flagged as parse errors in attributeNameState)
+            attributes = attributeMap()
+            for name, value in token["data"]:
+                if name not in attributes:
+                    attributes[name] = value
+            token["data"] = attributes
+    
+        # Add token to queue
         self.tokenQueue.append(token)
+    
+        # Reset state to data state
         self.state = self.dataState
 
     # Below are the various tokenizer states worked out.
