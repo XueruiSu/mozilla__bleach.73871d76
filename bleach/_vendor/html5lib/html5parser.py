@@ -2561,11 +2561,7 @@ def getPhases(debug):
             self.parser.phase = self.parser.phases["inBody"]
             return token
 
-        def endTagHtml(self, name):
-            if self.parser.innerHTML:
-                self.parser.parseError("unexpected-end-tag-after-body-innerhtml")
-            else:
-                self.parser.phase = self.parser.phases["afterAfterBody"]
+        endTagHandler = _utils.MethodDispatcher([("html", endTagHtml)])
 
         def endTagOther(self, token):
             self.parser.parseError("unexpected-end-tag-after-body",
