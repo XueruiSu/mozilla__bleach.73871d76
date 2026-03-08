@@ -180,8 +180,8 @@ def getETreeBuilder(ElementTreeImplementation, fullTree=False):
 
         publicId = property(_getPublicId, _setPublicId)
 
-        def _getSystemId(self):
-            return self._element.get("systemId", "")
+        def _getPublicId(self):
+            return self._element.get("publicId", "")
 
         def _setSystemId(self, value):
             if value is not None:
