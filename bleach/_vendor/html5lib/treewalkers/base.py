@@ -83,19 +83,7 @@ class TreeWalker(object):
                 "namespace": namespace,
                 "data": attrs}
 
-    def endTag(self, namespace, name):
-        """Generates an EndTag token
-
-        :arg namespace: the namespace of the token--can be ``None``
-
-        :arg name: the name of the element
-
-        :returns: EndTag token
-
-        """
-        return {"type": "EndTag",
-                "name": name,
-                "namespace": namespace}
+    yield self.endTag(namespace, name)
 
     def text(self, data):
         """Generates SpaceCharacters and Characters tokens
