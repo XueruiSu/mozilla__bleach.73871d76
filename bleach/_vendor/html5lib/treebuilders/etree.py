@@ -21,131 +21,135 @@ def getETreeBuilder(ElementTreeImplementation, fullTree=False):
     ElementTreeCommentType = ElementTree.Comment("asd").tag
 
     class Element(base.Node):
+
         def __init__(self, name, namespace=None):
+            """TODO: Implement this function"""
             self._name = name
             self._namespace = namespace
-            self._element = ElementTree.Element(self._getETreeTag(name,
-                                                                  namespace))
-            if namespace is None:
-                self.nameTuple = namespaces["html"], self._name
-            else:
-                self.nameTuple = self._namespace, self._name
+            self._element = ElementTree.Element(self._getETreeTag(name, namespace))
             self.parent = None
             self._childNodes = []
             self._flags = []
 
         def _getETreeTag(self, name, namespace):
+            """TODO: Implement this function"""
             if namespace is None:
-                etree_tag = name
+                return name
             else:
-                etree_tag = "{%s}%s" % (namespace, name)
-            return etree_tag
+                return "{%s}%s" % (namespace, name)
 
         def _setName(self, name):
+            """TODO: Implement this function"""
             self._name = name
-            self._element.tag = self._getETreeTag(self._name, self._namespace)
+            self._element.tag = self._getETreeTag(name, self._namespace)
 
         def _getName(self):
+            """TODO: Implement this function"""
             return self._name
-
         name = property(_getName, _setName)
 
         def _setNamespace(self, namespace):
+            """TODO: Implement this function"""
             self._namespace = namespace
-            self._element.tag = self._getETreeTag(self._name, self._namespace)
+            self._element.tag = self._getETreeTag(self._name, namespace)
 
         def _getNamespace(self):
+            """TODO: Implement this function"""
             return self._namespace
-
         namespace = property(_getNamespace, _setNamespace)
 
         def _getAttributes(self):
+            """TODO: Implement this function"""
             return self._element.attrib
 
         def _setAttributes(self, attributes):
-            el_attrib = self._element.attrib
-            el_attrib.clear()
-            if attributes:
-                # calling .items _always_ allocates, and the above truthy check is cheaper than the
-                # allocation on average
-                for key, value in attributes.items():
-                    if isinstance(key, tuple):
-                        name = "{%s}%s" % (key[2], key[1])
-                    else:
-                        name = key
-                    el_attrib[name] = value
-
+            """TODO: Implement this function"""
+            self._element.attrib = attributes
         attributes = property(_getAttributes, _setAttributes)
 
         def _getChildNodes(self):
+            """TODO: Implement this function"""
             return self._childNodes
 
         def _setChildNodes(self, value):
-            del self._element[:]
+            """TODO: Implement this function"""
+            self._element[:] = []
             self._childNodes = []
-            for element in value:
-                self.insertChild(element)
-
+            for node in value:
+                self.appendChild(node)
         childNodes = property(_getChildNodes, _setChildNodes)
 
         def hasContent(self):
             """Return true if the node has children or text"""
-            return bool(self._element.text or len(self._element))
+            """TODO: Implement this function"""
+            return bool(self._element.text or len(self._childNodes))
 
         def appendChild(self, node):
+            """TODO: Implement this function"""
             self._childNodes.append(node)
             self._element.append(node._element)
             node.parent = self
 
         def insertBefore(self, node, refNode):
-            index = list(self._element).index(refNode._element)
+            """TODO: Implement this function"""
+            index = self._childNodes.index(refNode)
+            self._childNodes.insert(index, node)
             self._element.insert(index, node._element)
             node.parent = self
 
         def removeChild(self, node):
+            """TODO: Implement this function"""
             self._childNodes.remove(node)
             self._element.remove(node._element)
             node.parent = None
 
         def insertText(self, data, insertBefore=None):
-            if not(len(self._element)):
-                if not self._element.text:
-                    self._element.text = ""
-                self._element.text += data
-            elif insertBefore is None:
-                # Insert the text as the tail of the last child element
-                if not self._element[-1].tail:
-                    self._element[-1].tail = ""
-                self._element[-1].tail += data
-            else:
-                # Insert the text before the specified node
-                children = list(self._element)
-                index = children.index(insertBefore._element)
-                if index > 0:
-                    if not self._element[index - 1].tail:
-                        self._element[index - 1].tail = ""
-                    self._element[index - 1].tail += data
+            """TODO: Implement this function"""
+            if insertBefore is None:
+                # Append text at the end
+                if len(self._childNodes) == 0:
+                    # No children, add to element.text
+                    if self._element.text is None:
+                        self._element.text = data
+                    else:
+                        self._element.text += data
                 else:
-                    if not self._element.text:
-                        self._element.text = ""
-                    self._element.text += data
+                    # Has children, add to last child's tail
+                    lastChild = self._childNodes[-1]
+                    if lastChild._element.tail is None:
+                        lastChild._element.tail = data
+                    else:
+                        lastChild._element.tail += data
+            else:
+                # Insert text before a specific node
+                index = self._childNodes.index(insertBefore)
+                if index == 0:
+                    # Insert before first child, add to element.text
+                    if self._element.text is None:
+                        self._element.text = data
+                    else:
+                        self._element.text += data
+                else:
+                    # Insert before a later child, add to previous child's tail
+                    prevChild = self._childNodes[index - 1]
+                    if prevChild._element.tail is None:
+                        prevChild._element.tail = data
+                    else:
+                        prevChild._element.tail += data
 
         def cloneNode(self):
-            element = type(self)(self.name, self.namespace)
-            if self._element.attrib:
-                element._element.attrib = copy(self._element.attrib)
-            return element
+            """TODO: Implement this function"""
+            newNode = self.__class__(self._name, self._namespace)
+            for name, value in self._element.attrib.items():
+                newNode._element.attrib[name] = value
+            newNode._element.text = self._element.text
+            return newNode
 
         def reparentChildren(self, newParent):
-            if newParent.childNodes:
-                newParent.childNodes[-1]._element.tail += self._element.text
-            else:
-                if not newParent._element.text:
-                    newParent._element.text = ""
-                if self._element.text is not None:
-                    newParent._element.text += self._element.text
-            self._element.text = ""
-            base.Node.reparentChildren(self, newParent)
+            """TODO: Implement this function"""
+            for child in self._childNodes[:]:
+                newParent.appendChild(child)
+            self._childNodes = []
 
     class Comment(Element):
         def __init__(self, data):
