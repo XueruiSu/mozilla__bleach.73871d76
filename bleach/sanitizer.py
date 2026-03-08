@@ -532,71 +532,51 @@ class BleachSanitizerFilter(html5lib_shim.SanitizerFilter):
 
     def allow_token(self, token):
         """Handles the case where we're allowing the tag"""
-        if "data" in token:
-            # Loop through all the attributes and drop the ones that are not
-            # allowed, are unsafe or break other rules. Additionally, fix
-            # attribute values that need fixing.
-            #
-            # At the end of this loop, we have the final set of attributes
-            # we're keeping.
-            attrs = {}
-            for namespaced_name, val in token["data"].items():
-                namespace, name = namespaced_name
+        if token["type"] == "EndTag":
+            return token
 
-                # Drop attributes that are not explicitly allowed
-                #
-                # NOTE(willkg): We pass in the attribute name--not a namespaced
-                # name.
-                if not self.attr_filter(token["name"], name, val):
+        # StartTag or EmptyTag - filter attributes
+        tag_name = token["name"]
+        attrs = token.get("data", {})
+    
+        # Create new dict for allowed attributes
+        allowed_attrs = {}
+    
+        for (namespace, attr_name), attr_value in attrs.items():
+            # Check if attribute is allowed
+            if not self.attr_filter(tag_name, attr_name, attr_value):
+                continue
+        
+            # Handle style attribute with CSS sanitizer
+            if attr_name == "style" and self.css_sanitizer:
+                attr_value = self.css_sanitizer.sanitize_css(attr_value)
+                if not attr_value:
                     continue
-
-                # Drop attributes with uri values that use a disallowed protocol
-                # Sanitize attributes with uri values
-                if namespaced_name in self.attr_val_is_uri:
-                    new_value = self.sanitize_uri_value(val, self.allowed_protocols)
-                    if new_value is None:
-                        continue
-                    val = new_value
-
-                # Drop values in svg attrs with non-local IRIs
-                if namespaced_name in self.svg_attr_val_allows_ref:
-                    new_val = re.sub(r"url\s*\(\s*[^#\s][^)]+?\)", " ", unescape(val))
-                    new_val = new_val.strip()
-                    if not new_val:
-                        continue
-
-                    else:
-                        # Replace the val with the unescaped version because
-                        # it's a iri
-                        val = new_val
-
-                # Drop href and xlink:href attr for svg elements with non-local IRIs
-                if (None, token["name"]) in self.svg_allow_local_href:
-                    if namespaced_name in [
-                        (None, "href"),
-                        (html5lib_shim.namespaces["xlink"], "href"),
-                    ]:
-                        if re.search(r"^\s*[^#\s]", val):
-                            continue
-
-                # If it's a style attribute, sanitize it
-                if namespaced_name == (None, "style"):
-                    if self.css_sanitizer:
-                        val = self.css_sanitizer.sanitize_css(val)
-                    else:
-                        # FIXME(willkg): if style is allowed, but no
-                        # css_sanitizer was set up, then this is probably a
-                        # mistake and we should raise an error here
-                        #
-                        # For now, we're going to set the value to "" because
-                        # there was no sanitizer set
-                        val = ""
-
-                # At this point, we want to keep the attribute, so add it in
-                attrs[namespaced_name] = val
-
-            token["data"] = attrs
-
+        
+            # Handle URI attributes
+            if (namespace, attr_name) in self.attr_val_is_uri:
+                # Determine allowed protocols for this attribute
+                allowed_protocols = self.allowed_protocols
+            
+                # Special handling for SVG
+                if (namespace, attr_name) in self.svg_attr_val_allows_ref:
+                    allowed_protocols = allowed_protocols | frozenset(["data"])
+            
+                if tag_name in self.svg_allow_local_href and attr_name == "href":
+                    allowed_protocols = allowed_protocols | frozenset([None])
+            
+                # Sanitize the URI value
+                sanitized_value = self.sanitize_uri_value(attr_value, allowed_protocols)
+                if sanitized_value is None:
+                    continue
+                attr_value = sanitized_value
+        
+            # Add the allowed attribute
+            allowed_attrs[(namespace, attr_name)] = attr_value
+    
+        # Update token with filtered attributes
+        token["data"] = allowed_attrs
+    
         return token
 
     def disallowed_token(self, token):
