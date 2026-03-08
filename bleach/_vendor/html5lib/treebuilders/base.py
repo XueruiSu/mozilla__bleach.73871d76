@@ -293,10 +293,11 @@ class TreeBuilder(object):
         doctype = self.doctypeClass(name, publicId, systemId)
         self.document.appendChild(doctype)
 
-    def insertComment(self, token, parent=None):
+    def insertText(self, data, parent=None):
+        """Insert text data."""
         if parent is None:
             parent = self.openElements[-1]
-        parent.appendChild(self.commentClass(token["data"]))
+        # ... then inserts into parent
 
     def createElement(self, token):
         """Create an element but don't insert it anywhere"""
