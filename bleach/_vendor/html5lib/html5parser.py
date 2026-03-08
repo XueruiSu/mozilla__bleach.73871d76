@@ -916,8 +916,9 @@ def getPhases(debug):
             self.anythingElse()
             return token
 
-        def endTagOther(self, token):
-            self.parser.parseError("unexpected-end-tag", {"name": token["name"]})
+        endTagHandler = _utils.MethodDispatcher([(("body", "html", "br"),
+                                                  endTagHtmlBodyBr)])
+        endTagHandler.default = endTagOther
 
         def anythingElse(self):
             self.tree.insertElement(impliedTagToken("body", "StartTag"))
