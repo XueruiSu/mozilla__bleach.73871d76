@@ -34,12 +34,11 @@ def getETreeBuilder(ElementTreeImplementation, fullTree=False):
             self._childNodes = []
             self._flags = []
 
-        def _getETreeTag(self, name, namespace):
-            if namespace is None:
-                etree_tag = name
-            else:
-                etree_tag = "{%s}%s" % (namespace, name)
-            return etree_tag
+        nsmatch = tag_regexp.match(element.tag)
+        if nsmatch is None:
+            name = element.tag
+        else:
+            ns, name = nsmatch.groups()
 
         def _setName(self, name):
             self._name = name
