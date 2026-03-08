@@ -87,24 +87,38 @@ def getETreeBuilder(ElementTreeImplementation):
                     return None
 
         def getNextSibling(self, node):
+            """TODO: Implement this function"""
             if isinstance(node, tuple):
                 element, key, parents, flag = node
             else:
                 return None
-
+    
             if flag == "text":
+                # After text comes the first child element or tail
                 if len(element):
-                    parents.append(element)
-                    return element[0], 0, parents, None
-                else:
-                    return None
-            else:
-                if element.tail and flag != "tail":
+                    parents_copy = parents[:]
+                    parents_copy.append(element)
+                    return element[0], 0, parents_copy, None
+                elif element.tail:
                     return element, key, parents, "tail"
-                elif key < len(parents[-1]) - 1:
-                    return parents[-1][key + 1], key + 1, parents, None
                 else:
                     return None
+            elif flag == "tail":
+                # After tail comes the next sibling element
+                if parents and key is not None:
+                    parent = parents[-1]
+                    if key + 1 < len(parent):
+                        return parent[key + 1], key + 1, parents, None
+                return None
+            else:  # flag is None (regular element)
+                # After an element comes its tail, then next sibling
+                if element.tail:
+                    return element, key, parents, "tail"
+                elif parents and key is not None:
+                    parent = parents[-1]
+                    if key + 1 < len(parent):
+                        return parent[key + 1], key + 1, parents, None
+                return None
 
         def getParentNode(self, node):
             if isinstance(node, tuple):
