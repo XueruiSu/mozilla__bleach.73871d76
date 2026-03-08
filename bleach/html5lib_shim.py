@@ -502,35 +502,23 @@ class BleachHTMLParser(HTMLParser):
             leave them as is when tokenizing (BleachHTMLTokenizer-added behavior)
 
         """
-        self.tags = (
-            frozenset((tag.lower() for tag in tags)) if tags is not None else None
-        )
+        self.tags = tags
         self.strip = strip
         self.consume_entities = consume_entities
         super().__init__(**kwargs)
 
-    def _parse(
-        self, stream, innerHTML=False, container="div", scripting=True, **kwargs
-    ):
-        # set scripting=True to parse <noscript> as though JS is enabled to
-        # match the expected context in browsers
-        #
-        # https://html.spec.whatwg.org/multipage/scripting.html#the-noscript-element
-        #
-        # Override HTMLParser so we can swap out the tokenizer for our own.
-        self.innerHTMLMode = innerHTML
-        self.container = container
-        self.scripting = scripting
+    def _parse(self, stream, innerHTML=False, container='div', scripting=
+        True, **kwargs):
+        # Create our custom tokenizer with the stored parameters
         self.tokenizer = BleachHTMLTokenizer(
-            stream=stream, consume_entities=self.consume_entities, parser=self, **kwargs
+            stream=stream,
+            parser=self,
+            consume_entities=self.consume_entities,
+            **kwargs
         )
-        self.reset()
-
-        try:
-            self.mainLoop()
-        except ReparseException:
-            self.reset()
-            self.mainLoop()
+        # Call the parent's _parse method which will use our tokenizer
+        return super()._parse(stream, innerHTML=innerHTML, container=container, 
+                            scripting=scripting, **kwargs)
 
 
 def convert_entity(value):
